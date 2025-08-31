@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Firebase LED Control Dashboard (Inline)</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      /* Global Styles */
+      :root {
+        --bg: #0f172a; /* slate-900 */
+        --card: #111827; /* gray-900 */
+        --muted: #94a3b8; /* slate-400 */
+        --text: #e5e7eb; /* gray-200 */
+        --primary: #2563eb; /* blue-600 */
+        --primary-700: #1d4ed8; /* blue-700 */
+        --success: #16a34a; /* green-600 */
+        --danger: #dc2626; /* red-600 */
+        --warning: #f59e0b; /* amber-500 */
+        --ring: rgba(37, 99, 235, 0.4);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica,
+          Arial, "Apple Color Emoji", "Segoe UI Emoji";
+        background: radial-gradient(
+            1200px 600px at 80% -20%,
+            rgba(37, 99, 235, 0.18),
+            transparent 60%
+          ),
+          radial-gradient(
+            800px 400px at 10% 120%,
+            rgba(16, 185, 129, 0.16),
+            transparent 60%
+          ),
+          var(--bg);
+        color: var(--text);
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        min-height: 100vh;
+      }
+
+      header {
+        padding: 24px 16px 8px;
+        text-align: center;
+      }
+      header h1 {
+        margin: 0;
+        font-size: clamp(1.4rem, 2.5vw, 2rem);
+        font-weight: 700;
+        letter-spacing: 0.3px;
+      }
+
+      .container {
+        width: 100%;
+        max-width: 1040px;
+        margin: 0 auto;
+        padding: 8px 16px 32px;
+      }
+
+      /* Card */
+      .card {
+        background: linear-gradient(
+          180deg,
+          rgba(255, 255, 255, 0.04),
+          rgba(255, 255, 255, 0.02)
+        );
+        border: 1px solid rgba(148, 163, 184, 0.12);
+        border-radius: 16px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+        backdrop-filter: blur(6px);
+      }
+
+      /* Login */
+      #loginForm {
+        max-width: 420px;
+        margin: 32px auto 16px;
+        padding: 20px;
+      }
+      .input {
+        width: 100%;
+        background: #0b1220;
+        color: var(--text);
+        border: 1px solid rgba(148, 163, 184, 0.18);
+        padding: 12px 14px;
+        border-radius: 12px;
+        margin: 10px 0 16px;
+        outline: none;
+        transition: border-color 0.2s, box-shadow 0.2s;
+      }
+      .input:focus {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 4px var(--ring);
+      }
+
+      .btn {
+        appearance: none;
+        border: none;
+        padding: 10px 14px;
+        border-radius: 12px;
+        color: #fff;
+        background: var(--primary);
+        cursor: pointer;
+        font-size: 16px;
+        font-weight: 600;
+        transition: transform 0.05s ease, background 0.2s ease,
+          opacity 0.2s ease, box-shadow 0.2s;
+        box-shadow: 0 8px 20px rgba(37, 99, 235, 0.25);
+      }
+      .btn:hover {
+        opacity: 0.95;
+      }
+      .btn:active {
+        transform: translateY(1px);
+      }
+      .btn.secondary {
+        background: #475569;
+      }
+      .btn.primary {
+        background: var(--primary);
+      }
+      .btn.danger {
+        background: var(--danger);
+      }
+      .btn.success {
+        background: var(--success);
+      }
+      .btn.full {
+        width: 100%;
+      }
+
+      .actions {
+        display: flex;
+        gap: 12px;
+        justify-content: center;
+        flex-wrap: wrap;
+        margin: 14px 0 4px;
+      }
+
+      /* Dashboard */
+      #dashboard {
+        display: none;
+      }
+      .grid {
+        display: grid;
+        /* Center cards when there's extra space */
+        grid-template-columns: repeat(auto-fit, minmax(240px, 320px));
+        justify-content: center;
+        gap: 16px;
+        margin-top: 16px;
+      }
+      .relay-card {
+        padding: 16px;
+      }
+      .relay-card h2 {
+        margin: 4px 0 10px;
+        font-size: 18px;
+      }
+      .status {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 12px;
+        color: var(--muted);
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        padding: 4px 8px;
+        border-radius: 999px;
+        border: 1px solid rgba(148, 163, 184, 0.2);
+      }
+      .pill.dot::before {
+        content: "";
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+        display: inline-block;
+        background: #64748b;
+      }
+      .pill.on {
+        border-color: rgba(16, 185, 129, 0.35);
+      }
+      .pill.on.dot::before {
+        background: #10b981;
+      }
+      .pill.off {
+        border-color: rgba(220, 38, 38, 0.35);
+      }
+      .pill.off.dot::before {
+        background: #ef4444;
+      }
+
+      .toggle-btn {
+        display: block;
+        /* shrink to content so auto margins can center on desktop */
+        width: max-content;
+        width: -moz-fit-content;
+        width: fit-content;
+        max-width: 100%;
+        margin: 8px auto 0;
+      }
+
+      footer {
+        margin-top: auto;
+        text-align: center;
+        color: var(--muted);
+        padding: 20px 0 28px;
+        font-size: 14px;
+      }
+
+      /* Small screens */
+      @media (max-width: 520px) {
+        .actions {
+          gap: 8px;
+        }
+        /* Single column on small screens */
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Firebase LED Control Dashboard</h1>
+    </header>
+
+    <div class="container">
+      <!-- Login form -->
+      <form id="loginForm" class="card">
+        <input
+          class="input"
+          type="email"
+          id="email"
+          placeholder="Enter Email"
+          required
+        />
+        <input
+          class="input"
+          type="password"
+          id="password"
+          placeholder="Enter Password"
+          required
+        />
+        <button type="submit" class="btn full" id="loginBtn">Login</button>
+      </form>
+
+      <!-- Dashboard -->
+      <div id="dashboard">
+        <div class="grid">
+          <div class="relay-card card">
+            <h2>LED</h2>
+            <div class="status">
+              <span class="pill dot off" id="pill1">OFF</span>
+              <span>•</span>
+              <span>State: <strong id="status1">Loading...</strong></span>
+            </div>
+            <button class="btn toggle-btn" id="btn1">Toggle</button>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btn danger" id="allOffBtn">All OFF</button>
+          <button class="btn secondary" id="logoutBtn">Logout</button>
+        </div>
+      </div>
+
+      <footer>NodeMCU LED Controller</footer>
+    </div>
+
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-auth-compat.js"></script>
+
+    <script>
+      // Firebase config (kept inline; UI moved to assets/app.js)
+      const firebaseConfig = {
+        apiKey: "AIzaSyA7F5kRrHjtxDHOwu773xsGU6EPl_-s7oM",
+        authDomain: "stproject-a7d06.firebaseapp.com",
+        databaseURL: "https://stproject-a7d06-default-rtdb.firebaseio.com",
+        projectId: "stproject-a7d06",
+        storageBucket: "stproject-a7d06.firebasestorage.app",
+        messagingSenderId: "1025183891924",
+        appId: "1:1025183891924:web:96833e1d3b3cec65411641",
+      };
+      firebase.initializeApp(firebaseConfig);
+    </script>
+    <script>
+      /* UI helpers */
+      const $ = (sel, ctx = document) => ctx.querySelector(sel);
+      const $$ = (sel, ctx = document) => Array.from(ctx.querySelectorAll(sel));
+
+      function setStatusPill(el, on) {
+        el.classList.toggle("on", !!on);
+        el.classList.toggle("off", !on);
+        el.textContent = on ? "ON" : "OFF";
+      }
+
+      /* App */
+      window.addEventListener("DOMContentLoaded", () => {
+        const loginForm = $("#loginForm");
+        const dashboard = $("#dashboard");
+        const loginBtn = $("#loginBtn");
+        const emailEl = $("#email");
+        const passEl = $("#password");
+
+        // Progressive enhance: use form submit to avoid double handlers
+        loginForm?.addEventListener("submit", (e) => {
+          e.preventDefault();
+          onLogin();
+        });
+
+        function onLogin() {
+          const email = emailEl.value.trim();
+          const password = passEl.value;
+          if (!email || !password) {
+            toast("Please enter email and password.", "warn");
+            return;
+          }
+          firebase
+            .auth()
+            .signInWithEmailAndPassword(email, password)
+            .then((cred) => {
+              loginForm.style.display = "none";
+              dashboard.style.display = "block";
+              startRelayControl();
+              toast(`Signed in as ${cred.user.email}`, "ok");
+            })
+            .catch((err) => toast(`Login failed: ${err.message}`, "err"));
+        }
+
+        function startRelayControl() {
+          const db = firebase.database();
+          const relays = [
+            { id: 1, path: "LED", name: "LED" },
+            // Future: add more relays here
+          ];
+
+          relays.forEach((relay) => {
+            const statusText = $("#status" + relay.id);
+            const pill = $("#pill" + relay.id);
+            const toggleButton = $("#btn" + relay.id);
+            const relayRef = db.ref("/" + relay.path);
+
+            relayRef.on("value", (snapshot) => {
+              const state = !!snapshot.val();
+              statusText.textContent = state ? "ON" : "OFF";
+              setStatusPill(pill, state);
+              toggleButton.classList.toggle("success", state);
+              toggleButton.classList.toggle("primary", !state);
+              toggleButton.textContent = state ? "Turn OFF" : "Turn ON";
+            });
+
+            toggleButton.onclick = () => {
+              relayRef.get().then((snap) => relayRef.set(!snap.val()));
+            };
+          });
+
+          $("#allOffBtn").onclick = () => {
+            relays.forEach((relay) => db.ref("/" + relay.path).set(false));
+          };
+        }
+
+        $("#logoutBtn").onclick = () => {
+          firebase
+            .auth()
+            .signOut()
+            .then(() => {
+              dashboard.style.display = "none";
+              loginForm.style.display = "block";
+              emailEl.value = "";
+              passEl.value = "";
+              toast("Signed out", "ok");
+            })
+            .catch((err) => toast(`Logout failed: ${err.message}`, "err"));
+        };
+      });
+
+      /* Toasts (lightweight) */
+      function toast(msg, type = "info") {
+        const t = document.createElement("div");
+        t.textContent = msg;
+        t.style.position = "fixed";
+        t.style.left = "50%";
+        t.style.top = "16px";
+        t.style.transform = "translateX(-50%)";
+        t.style.padding = "10px 14px";
+        t.style.borderRadius = "10px";
+        t.style.zIndex = "9999";
+        t.style.color = "#fff";
+        t.style.boxShadow = "0 8px 24px rgba(0,0,0,.3)";
+        t.style.border = "1px solid rgba(255,255,255,.15)";
+        const colors = {
+          ok: "#16a34a",
+          err: "#dc2626",
+          warn: "#f59e0b",
+          info: "#2563eb",
+        };
+        t.style.background = colors[type] || colors.info;
+        document.body.appendChild(t);
+        setTimeout(() => {
+          t.style.transition = "opacity .4s, transform .4s";
+          t.style.opacity = "0";
+          t.style.transform = "translateX(-50%) translateY(-6px)";
+        }, 1800);
+        setTimeout(() => t.remove(), 2400);
+      }
+    </script>
+  </body>
+</html>
